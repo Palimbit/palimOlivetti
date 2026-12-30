@@ -1,0 +1,2 @@
+# Keep exact bytes: consumers and records hash these files with SHA-256.
+* -text

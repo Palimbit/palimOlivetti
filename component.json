@@ -1,0 +1,17 @@
+{
+ "schema": "palimbit-fpga-component-v1",
+ "name": "palimOlivetti",
+ "rtl": {
+  "ioc02": [
+   "rtl/palim_ioc02.sv"
+  ],
+  "all": [
+   "rtl/palim_ioc02.sv"
+  ]
+ },
+ "dependencies": {},
+ "assets": [],
+ "checks": [
+  "tools/test_ioc02.py"
+ ]
+}

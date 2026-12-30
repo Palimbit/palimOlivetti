@@ -1,0 +1,88 @@
+{
+ "schema": "palimbit-component-change-v1",
+ "date": "2026-12-20",
+ "previous_commit": "605eb77",
+ "change": "palim_ioc02: one model of the Olivetti IOC02 for the PCS 286 and PCS 386SX boards, written from BIOS REL-1.42 and REL-1.14; refs Palimbit/palimPCS286-dev#181, Palimbit/palimPCS386SX-dev#5",
+ "files": [
+  {
+   "path": "rtl/palim_ioc02.sv",
+   "after_sha256": "1aa4c71fc69f7fcceab3a00e272156ac32b85a4fa6be9d7535be989256178fb1",
+   "license": "GPL-3.0-or-later, rtzor (Palimbit)"
+  },
+  {
+   "path": "tests/ioc02_tb.sv",
+   "after_sha256": "721573e2df6ccec0ca4f88bf0bdc40832df9544390275365aebdcee534425678",
+   "license": "GPL-3.0-or-later, rtzor (Palimbit)"
+  },
+  {
+   "path": "tools/test_ioc02.py",
+   "after_sha256": "abd18cfd2e1e7d9bbed5e760d4e5cc202405fffccb3e3e90f5b63c5cc06220a3",
+   "license": "GPL-3.0-or-later, rtzor (Palimbit)"
+  }
+ ],
+ "evidence": [
+  {
+   "document": "PCS 286 BIOS REL-1.42, library image pcs286-bios-1.42-combined.bin (not included)",
+   "sha256": "afbd051666869f3f58f23e52f9dd468fb9ad9f629d2dbccfda5324e83a897621",
+   "method": "byte search of both 64 KiB halves for IN/OUT imm8 and MOV DX,imm16 with ports 65h and 68h-6Fh; every hit disassembled (capstone, 16-bit)",
+   "code": {
+    "80DC-8127": "cold start: 68h <- 1Eh; 6Ah <- A0h; 65h <- A0h (61h restored); 6Ah <- A0h/A2h by the 378h probe; 65h <- same; 68h <- 22h",
+    "3C14-3CC5": "6Ah bit 2 branch; POST test of 68h bits 4-0, latch bits 5-0 (bit 5 inverted on read), closed latch with 68h = 00h; restore",
+    "3CCA-3D16": "probe start: bit 2 clear: 68h <- 1Eh, 6Ah <- 00h, 68h <- 06h; bit 2 set: another controller at 68h/65h, write only",
+    "3D17-3D72": "read-modify-write of 68h and the latch (IOC02) or of RAM copies written to 68h/65h (other controller)",
+    "3D73-3EA6": "device probes (called from 5013-5023, 51E8, 527F): BX/CX per device"
+   },
+   "not_used": "6Ch, 69h, 6Bh, 6Dh, 6Eh, 6Fh"
+  },
+  {
+   "document": "PCS 386SX BIOS REL-1.14, library image olivetti_pcs386sx_v114_full.bin (not included)",
+   "sha256": "d745353a44d97b50b7eeb42f313aa072cdb68b41f70540a6c4e80b32a0b7dc94",
+   "method": "as above",
+   "code": {
+    "045F-04CC": "cold start, as 1.42 80DC-8127",
+    "0A47-0B07": "POST test as 1.42 3C14-3CAB; the bit 2 test has no branch",
+    "0B35-0B91": "probe start and read-modify-write, IOC02 path only",
+    "0B92-0C9D": "device probes, IOC02 values",
+    "0965-0995": "end of POST: 68h OR 18h; 6Ch <- 3Ch; 6Ah <- (6Ah OR 04h) XOR 20h; 68h AND E7h"
+   },
+   "not_used": "reads of 6Ch and 65h; 69h, 6Bh, 6Dh, 6Eh, 6Fh"
+  },
+  {
+   "document": "owner's photos of both boards",
+   "marking": {
+    "PCS 286": "SGS OLIVETTI IOC02 29113 71BB",
+    "PCS 386SX": "ST OLIVETTI IOC02 B22E9218 MALTA 718B"
+   },
+   "package": "44-pin PLCC"
+  }
+ ],
+ "data_sheet": "none known",
+ "tests": {
+  "tools/test_ioc02.py --reference pcs386sx_ioc02.sv (palimPCS386SX-dev fac0982, sha256 94a11f13692427b3032ad1f075b3ab8885f8f626e9da4b031602c641577c3ac1)": [
+   "PASS IOC02: 2745 checks on the module, 502696 checks with the reference side by side; 15 mutants rejected"
+  ],
+  "bench": "both BIOS boots (1.42 cold and warm, 1.14 cold with the end of POST) over all 64 probe outcomes; every 68h value for readback, the write window and the single latch; decode of 060h-06Fh and 065h; reset",
+  "reference": "200000 random accesses to 060h, 064h, 065h, 068h-06Fh on palim_ioc02 and the PCS 386SX board model of fac0982 side by side: equal claims, reads and registers",
+  "mutants": {
+   "no bit 5 inversion": true,
+   "latch always open": true,
+   "latch open with bit 4": true,
+   "latch open with bit 3": true,
+   "latch open only with 1Eh": true,
+   "latch read only while open": true,
+   "control keeps bits 4-0": true,
+   "latch keeps bits 5-0": true,
+   "A0 not decoded": true,
+   "6Ch read answered": true,
+   "6Ch write ignored": true,
+   "6Ch write only while open": true,
+   "6Ch write not claimed": true,
+   "latch resets to 24h": true,
+   "control resets to 04h": true
+  },
+  "simulator": "Icarus Verilog 13.0"
+ },
+ "lint": "Verilator 5.050 --lint-only -Wall --top-module palim_ioc02: no warnings",
+ "sources": "BIOS behaviour only; no other implementation of the part was read",
+ "scope": "Functional simulation only; no timing, fit or physical claim"
+}
